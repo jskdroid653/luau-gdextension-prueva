@@ -9,8 +9,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Setup Android NDK
         uses: nttld/setup-ndk@v1
@@ -19,34 +17,25 @@ jobs:
           ndk-version: r26d
           add-to-path: true
 
-      - name: Configure and Build with CMake
+      - name: Configure and Build for Android arm64
         env:
           ANDROID_NDK: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
-          cmake -B build-android-debug \
+          cmake -B build-android \
             -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
             -DANDROID_ABI=arm64-v8a \
             -DANDROID_PLATFORM=android-24 \
-            -DCMAKE_BUILD_TYPE=Debug
-          cmake --build build-android-debug -j4
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLIBRARY_SUFFIX=so \
+            -DBUILD_TESTING=OFF
+          cmake --build build-android -j4
 
-          cmake -B build-android-release \
-            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=android-24 \
-            -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-android-release -j4
+      - name: Verify generated files
+        run: ls -la addons/luau_gdextension/bin/
 
-      - name: Collect .so files
-        run: |
-          mkdir -p android-output
-          find . -name "*.so" -exec cp -v {} android-output/ \;
-          ls -la android-output/
-
-      - name: Upload Android binaries
+      - name: Upload Android addon
         uses: actions/upload-artifact@v4
         with:
-          name: luau-android-arm64
-          path: android-output/
-
+          name: luau_gdextension_android
+          path: addons/
 
