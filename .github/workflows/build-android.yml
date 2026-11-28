@@ -12,14 +12,6 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install SCons and CMake
-        run: pip install scons cmake ninja
-
       - name: Setup Android NDK
         uses: nttld/setup-ndk@v1
         id: setup-ndk
@@ -27,13 +19,23 @@ jobs:
           ndk-version: r26d
           add-to-path: true
 
-      - name: Build for Android arm64
+      - name: Configure and Build with CMake
         env:
-          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
-          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_NDK: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
-          scons platform=android target=template_debug arch=arm64 -j4
-          scons platform=android target=template_release arch=arm64 -j4
+          cmake -B build-android-debug \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-android-debug -j4
+
+          cmake -B build-android-release \
+            -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-android-release -j4
 
       - name: Upload Android binaries
         uses: actions/upload-artifact@v4
@@ -41,3 +43,4 @@ jobs:
           name: luau-android-arm64
           path: |
             **/*.so
+
