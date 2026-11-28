@@ -6,8 +6,6 @@ reloadable = true
 
 [libraries]
 
-android.debug.arm64 = "bin/libluau.android.arm64.so"
-android.release.arm64 = "bin/libluau.android.arm64.so"
 macos.debug = "bin/libgdluau.darwin.arm64.debug.dylib"
 macos.release = "bin/libgdluau.darwin.arm64.dylib"
 windows.debug.x86_64 = "bin/gdluau.windows.amd64.debug.dll"
